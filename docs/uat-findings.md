@@ -26,6 +26,7 @@ Environment: UAT sandbox, company "Origo Demo". Synthetic/test data only; no tok
 ## Decision: resource number comes from Help.WhoAmI.Get
 - The app always uses `resource.no` from `Help.WhoAmI.Get` as `resourceNo` for all `Projects.*` calls (no resource picker).
 - Requirement: that Resource must have Use Time Sheet = true and Time Sheet Owner User ID = the signed-in user; otherwise `PermissionDenied`.
-- If `resource` is null in WhoAmI, show a setup message instead of guessing.
-- UAT: resource GTG was set up this way (Use Time Sheet, owner and approver = the test user). `MyDay.Get {resourceNo:"GTG"}` now succeeds (0 visits).
+- If `resource` is missing in WhoAmI, the app errors out (clear message, no fallback, no picker).
+- Time sheet approval is out of scope (approver field is irrelevant to the app).
+- UAT: resource GTG was set up this way (Use Time Sheet on, owner = the test user; the approver was also set, which was not needed). `MyDay.Get {resourceNo:"GTG"}` now succeeds (0 visits).
 - `VanStock.Get` takes no `resourceNo` parameter (unknown parameter warning); it resolves the van from the signed-in user's Technician Setup.
