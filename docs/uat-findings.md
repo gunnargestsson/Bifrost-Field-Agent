@@ -22,3 +22,10 @@ Environment: UAT sandbox, company "Origo Demo". Synthetic/test data only; no tok
 
 ## Test records created in UAT
 - User Task ID 1 "FA spike memo (test)"; Comment Line on a project (line 0), prefix "[Field note ...] spike test".
+
+## Decision: resource number comes from Help.WhoAmI.Get
+- The app always uses `resource.no` from `Help.WhoAmI.Get` as `resourceNo` for all `Projects.*` calls (no resource picker).
+- Requirement: that Resource must have Use Time Sheet = true and Time Sheet Owner User ID = the signed-in user; otherwise `PermissionDenied`.
+- If `resource` is null in WhoAmI, show a setup message instead of guessing.
+- UAT: resource GTG was set up this way (Use Time Sheet, owner and approver = the test user). `MyDay.Get {resourceNo:"GTG"}` now succeeds (0 visits).
+- `VanStock.Get` takes no `resourceNo` parameter (unknown parameter warning); it resolves the van from the signed-in user's Technician Setup.
