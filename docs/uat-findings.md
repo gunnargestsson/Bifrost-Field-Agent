@@ -30,3 +30,26 @@ Environment: UAT sandbox, company "Origo Demo". Synthetic/test data only; no tok
 - Time sheet approval is out of scope (approver field is irrelevant to the app).
 - UAT: resource GTG was set up this way (Use Time Sheet on, owner = the test user; the approver was also set, which was not needed). `MyDay.Get {resourceNo:"GTG"}` now succeeds (0 visits).
 - `VanStock.Get` takes no `resourceNo` parameter (unknown parameter warning); it resolves the van from the signed-in user's Technician Setup.
+
+## End-to-end flow verified in UAT (17.12.2026), resource from WhoAmI (GTG)
+Setup done through Bifrost writes: Location FAVAN1, Proj. Technician Setup (ResourceNo_=GTG, VanLocationCode=FAVAN1),
+Inventory Posting Setup for FAVAN1, own item journal batch (LEIÐR|FAVAN) posted with `expectedCount`, planning line via `Projects.PlanningLine.Create`
+(needs explicit `lineNo`; parameters are flat, not `lines[]`).
+
+| Step | Message type | Notes |
+|---|---|---|
+| Day plan | `Projects.MyDay.Get {resourceNo, include:["address","items"]}` | visit: projectNo, taskNo, description, customerName, phone, planningDate, lineNo, plannedHours, loggedHours, timeSheetNo, timeSheetLineNo, openUsage, address{}, items[] |
+| Time sheet | `Projects.MyTimeSheet.Create {startingDate (Monday), resourceNo}` | returns timeSheetNo, period |
+| Start | `Projects.Visit.Start {resourceNo, projectNo, taskNo, kind, clientRequestId}` | returns visitId, startedAt |
+| Parts | `Projects.VisitItem.Register {resourceNo, projectNo, taskNo, items:[{itemNo, quantity}], clientRequestId}` | takes projectNo/taskNo, not visitId; returns lines[], shortages[] |
+| Stop | `Projects.Visit.Stop {resourceNo, visitId, note, clientRequestId}` | returns hours (0 when under rounding), timeSheetNo |
+| Complete | `Projects.Visit.Complete {resourceNo, visitId, outcome, clientRequestId}` | |
+| Report | `Projects.VisitReport.Get {resourceNo, visitId}` | signed, locked, usageLines, photoCount |
+| Staging | `Storage.Upload.Begin {fileName, declaredSize}` -> `Append {uploadId, sequence, contentBase64}` -> `CommitToStaging {uploadId, contentType}` | declaredSize must equal decoded bytes (checked) |
+| Sign-off | `Projects.Visit.SignOff {resourceNo, visitId, signerName, signatureStagingId, clientRequestId}` | visit becomes signed + locked |
+| Usage | `Projects.Usage.List {timeSheetNo}` / `Usage.Submit {timeSheetNo}` | List has no `resourceNo` parameter; status Open -> Submitted |
+| Sheet | `Projects.MyTimeSheet.Submit {timeSheetNo}` | |
+| Van | `Projects.VanStock.Get {}` | items[{itemNo, description, inventory, pendingUsage, available, binCode, belowMinimum}] |
+
+Notes: signature/photo staging works end to end, so the artifact path is feasible for sign-off if the browser can send base64 through the `mcp` capability.
+Photo capture from the camera is still unproven in the artifact sandbox (no camera capability; file input untested).
