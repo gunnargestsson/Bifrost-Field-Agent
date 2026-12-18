@@ -22,6 +22,7 @@ The agent is a Resource in BC working on Projects. No service orders: only Proje
 | `docs/screenshots/` | Phone screenshots taken from demo mode (synthetic data) |
 | `docs/bifrost-api.md` | Message types and call flows per screen |
 | `docs/uat-findings.md` | What was verified in UAT, and what BC setup is needed |
+| `docs/bifrost-feedback.md` | Report on the Bifröst message types used, with feedback and suggestions |
 | `tools/shoot.py` | Drives the page with Playwright and takes the screenshots |
 | `tools/replay.py`, `tools/fixtures/` | Replay bridge with responses recorded in UAT (sanitized) |
 | `tools/make_deck.py` | Builds the deck (`pip install python-pptx`) |
