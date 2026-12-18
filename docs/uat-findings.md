@@ -53,3 +53,17 @@ Inventory Posting Setup for FAVAN1, own item journal batch (LEIÐR|FAVAN) posted
 
 Notes: signature/photo staging works end to end, so the artifact path is feasible for sign-off if the browser can send base64 through the `mcp` capability.
 Photo capture from the camera is still unproven in the artifact sandbox (no camera capability; file input untested).
+
+## Demo data created in UAT (18.12.2026, through the Bifröst Origo connector)
+- Projects `FA-1001`, `FA-1002`, `FA-1003` (`Projects.Project.Create`), each with a task and a Resource planning line for `GTG` on 2026-12-18 (FA-1001 also one on 2026-12-21).
+- Items 1017 Filter, 1018 Seal kit, 1019 Hose (`Inventory.Item.Create` from template `SWP01TPL`; the fourth call hit an occupied number 1020 and was refused).
+- Reorder point 5 on items 1017 and 1019; stock posted to van location `FAVAN1` with `Inventory.ItemJournal.Create` and `Post` in batch `LEIÐR|FAVAN` (20, 8 and 2 pieces). 1019 now shows `belowMinimum`.
+- Two User Tasks (memos) assigned to the test user; a Comment Line with time rules on `FA-1001`.
+
+## Real connector shapes learned
+- `list_companies` answers `tenants[] > environments[] > companies[]` (fields `company`, `company_id`; environment has `environment` and `type`). Sandboxes are hidden unless `show_sandbox` is true. The page now reads this shape.
+- Writes outside a known sandbox need `confirm: true` on `inbound_invoke`; the page passes it after its own confirm sheet.
+- `Inventory.ItemJournal.Create` numbers new lines after the highest existing line, including blank placeholders left by earlier posts.
+
+## How the screenshots are made
+`tools/shoot.py` drives the page's live code path with Playwright. `tools/replay.py` replaces the `mcp` capability and answers from `tools/fixtures/uat-recorded.json` (recorded from UAT, names made synthetic). It checks that the page asks for the connector named "Bifröst Origo".

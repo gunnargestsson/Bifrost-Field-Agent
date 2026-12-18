@@ -3,7 +3,7 @@
 A phone app for Business Central field agents, built as a Claude app on the Bifröst MCP connection.
 The agent is a Resource in BC working on Projects. No service orders: only Projects, time sheets and the field functions Bifröst adds to BC.
 
-**Status:** working prototype. The Bifröst call flow is verified in a UAT sandbox. The page runs in demo mode; the live connector path is not yet exercised from the page.
+**Status:** working prototype. The call flow is verified in a UAT sandbox through the Bifröst Origo connector. The page runs its live code path in a test harness; it still has to be run once inside the Claude app on a phone.
 
 ## What it does
 - My day: planned visits from `Projects.MyDay.Get`
@@ -22,11 +22,12 @@ The agent is a Resource in BC working on Projects. No service orders: only Proje
 | `docs/screenshots/` | Phone screenshots taken from demo mode (synthetic data) |
 | `docs/bifrost-api.md` | Message types and call flows per screen |
 | `docs/uat-findings.md` | What was verified in UAT, and what BC setup is needed |
-| `tools/shoot.py` | Takes the screenshots (`pip install playwright`, uses installed Chrome) |
+| `tools/shoot.py` | Drives the page with Playwright and takes the screenshots |
+| `tools/replay.py`, `tools/fixtures/` | Replay bridge with responses recorded in UAT (sanitized) |
 | `tools/make_deck.py` | Builds the deck (`pip install python-pptx`) |
 
 ## Run the demo
-Open `src/app.html` in a browser with `?mock=1` (add `&lang=en` for English). Demo mode uses synthetic data and never calls Bifröst.
+Open `src/app.html` in a browser with `?mock=1` (add `&lang=en` for English) for a built-in demo with synthetic data that never calls Bifröst. Run `python tools/shoot.py` to drive the live code path against recorded responses.
 
 ## Rules
 - Resource No. always comes from `Help.WhoAmI.Get`; if missing, the app stops with a message.

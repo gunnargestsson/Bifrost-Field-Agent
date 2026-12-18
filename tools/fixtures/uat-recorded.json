@@ -1,0 +1,48 @@
+{
+  "_note": "Responses recorded from the UAT sandbox (Bifröst Origo connector) on 18.12.2026. Names, addresses, user ids and company lists are replaced with synthetic values. Shapes are unchanged.",
+  "whoami": {
+    "status": "Success",
+    "user": {"userName": "DEMO.USER", "userSecurityId": "00000000-0000-0000-0000-000000000001"},
+    "resource": {"no": "GTG", "name": "Demo Technician", "type": "Person"},
+    "environment": {"name": "UAT", "companyName": "Origo Demo", "isProduction": false, "isSandbox": true},
+    "personalization": {"languageId": 1039}
+  },
+  "list_companies": {
+    "tenants": [{
+      "tenant": "00000000-0000-0000-0000-0000000000aa", "tenant_id": "00000000-0000-0000-0000-0000000000aa", "tenant_ready": true, "source": "sign_in",
+      "environments": [
+        {"environment": "UAT", "type": "sandbox", "target": "cloud", "companies": [
+          {"company": "Origo Demo", "company_bc_name": "Origo Demo", "company_id": "00000000-0000-0000-0000-0000000000b1", "active": true},
+          {"company": "Demo Test Company", "company_bc_name": "Demo Test Company", "company_id": "00000000-0000-0000-0000-0000000000b2", "active": false}]},
+        {"environment": "Production", "type": "production", "target": "cloud", "companies": [
+          {"company": "Demo Services ehf.", "company_bc_name": "Demo Services", "company_id": "00000000-0000-0000-0000-0000000000b3", "active": false}]}
+      ]}]
+  },
+  "myday": {
+    "status": "Success",
+    "technician": {"resourceNo": "GTG", "name": "Demo Technician"},
+    "visits": [
+      {"projectNo": "FA-1001", "taskNo": "1000", "description": "Service visit and filter change", "customerName": "Demo Restaurant ehf.", "phone": "5550001", "planningDate": "2026-12-18", "lineNo": 10000, "plannedHours": 2, "loggedHours": 0, "timeSheetNo": "UTS0015", "timeSheetLineNo": null, "openUsage": 0,
+       "address": {"name": "Demo Restaurant ehf.", "address": "Testgata 14", "address2": "", "city": "Reykjavík", "postCode": "101", "country": "IS", "phone": "5550001"}},
+      {"projectNo": "FA-1002", "taskNo": "1000", "description": "Replace compressor", "customerName": "Demo Retail ehf.", "phone": "5550002", "planningDate": "2026-12-18", "lineNo": 10000, "plannedHours": 4, "loggedHours": 0, "timeSheetNo": "UTS0015", "timeSheetLineNo": null, "openUsage": 0,
+       "address": {"name": "Demo Retail ehf.", "address": "Prufuvegur 8", "address2": "", "city": "Sauðárkrókur", "postCode": "550", "country": "IS", "phone": "5550002"}},
+      {"projectNo": "FA-1003", "taskNo": "1000", "description": "Quarterly maintenance", "customerName": "Demo Offices ehf.", "phone": "5550003", "planningDate": "2026-12-18", "lineNo": 10000, "plannedHours": 1.5, "loggedHours": 0, "timeSheetNo": "UTS0015", "timeSheetLineNo": null, "openUsage": 0,
+       "address": {"name": "Demo Offices ehf.", "address": "Sýnisgata 22", "address2": "", "city": "Vík", "postCode": "870", "country": "IS", "phone": "5550003"}}
+    ],
+    "summary": "3 áætlaðar heimsóknir fyrir 2026-12-18."
+  },
+  "vanstock": {
+    "status": "Success", "location": "FAVAN1",
+    "items": [
+      {"itemNo": "1002", "description": "Cable tie pack", "inventory": 20, "pendingUsage": 2, "available": 18, "binCode": "", "belowMinimum": false},
+      {"itemNo": "1005", "description": "Gasket set", "inventory": 8, "pendingUsage": 0, "available": 8, "binCode": "", "belowMinimum": false},
+      {"itemNo": "1017", "description": "Filter, standard", "inventory": 20, "pendingUsage": 0, "available": 20, "binCode": "", "belowMinimum": false},
+      {"itemNo": "1018", "description": "Seal kit", "inventory": 8, "pendingUsage": 0, "available": 8, "binCode": "", "belowMinimum": false},
+      {"itemNo": "1019", "description": "Hose 1 m", "inventory": 2, "pendingUsage": 0, "available": 2, "binCode": "", "belowMinimum": true}
+    ]
+  },
+  "memos": [
+    {"id": "3", "primaryKey": {"ID": "3"}, "fields": {"Title": "Check door seal next visit", "CreatedDateTime": "2026-12-18T09:45:31.307Z", "CompletedDateTime": "", "PercentComplete": "0", "Priority": "Venjulegt", "Description": "RG9vciBzZWFsIGF0IHRoZSByZXN0YXVyYW50IGlzIHdvcm4uIEJyaW5nIHNlYWwga2l0IG5leHQgdmlzaXQu"}},
+    {"id": "2", "primaryKey": {"ID": "2"}, "fields": {"Title": "Quote for spare fan motor", "CreatedDateTime": "2026-12-18T09:45:31.207Z", "CompletedDateTime": "", "PercentComplete": "0", "Priority": "Venjulegt", "Description": "Q3VzdG9tZXIgYXQgdGhlIHJldGFpbCBzdG9yZSB3YW50cyBhIHF1b3RlIGZvciBhIHNwYXJlIGZhbiBtb3Rvci4="}}
+  ]
+}

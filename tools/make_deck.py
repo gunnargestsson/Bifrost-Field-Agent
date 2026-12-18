@@ -119,8 +119,8 @@ bg.fill.fore_color.rgb = INK
 bg.line.fill.background()
 tb(s, 0.8, 2.0, 7.4, 1.2, "Field Agent", 54, True, WHITE)
 tb(s, 0.8, 3.2, 7.4, 1.6, "A phone app for Business Central field work, built as a Claude app on the Bifröst MCP connection", 22, False, RGBColor(0xBF, 0xD9, 0xD8))
-tb(s, 0.8, 5.4, 8, 0.4, "Origo  ·  18.12.2026  ·  Status: working prototype, tested in UAT", 14, False, RGBColor(0x98, 0xA9, 0xB1))
-tb(s, 0.8, 6.9, 11, 0.3, "Drafted with AI assistance (Claude). Screenshots use synthetic demo data.", 10, False, RGBColor(0x98, 0xA9, 0xB1))
+tb(s, 0.8, 5.4, 8, 0.4, "Origo  ·  18.12.2026  ·  Status: working prototype, call flow tested in UAT", 14, False, RGBColor(0x98, 0xA9, 0xB1))
+tb(s, 0.8, 6.9, 11, 0.3, "Drafted with AI assistance (Claude). Screenshots: the page driven by Playwright against responses recorded in UAT, names made synthetic.", 10, False, RGBColor(0x98, 0xA9, 0xB1))
 pic = s.shapes.add_picture(str(shots / "03-visit-running.png"), Inches(9.3), Inches(0.9), height=Inches(5.7))
 pic.line.color.rgb = RGBColor(0x40, 0x55, 0x5E)
 
@@ -274,18 +274,18 @@ bullets(s, 0.6, 1.6, 12.0, [
 ], 17, 10)
 
 # 12 UAT verified
-s = slide("The call flow is verified in the UAT sandbox", "Real Bifröst calls on 17.12.2026 in a sandbox test company. The page itself has so far run in demo mode only.")
+s = slide("Verified in the UAT sandbox, with demo data", "Calls made through the Bifröst Origo connector on 17.12.2026 and 18.12.2026 in a sandbox test company")
 table(s, 0.6, 1.6, 12.1, [
     ["Step", "Result in UAT"],
+    ["Demo data created", "3 projects with planning lines for today, 3 items, van location with 5 items, 2 memos"],
     ["Identify resource from Help.WhoAmI.Get", "Works once the resource has Use Time Sheet and the user as owner"],
-    ["Day plan with a planned visit", "Visit returned with customer, address, planned hours"],
+    ["Day plan, company list, switch company", "Visits with customer, address, planned hours; companies listed per environment"],
     ["Create time sheet, start, stop, complete visit", "Works; hours round to 0 for a few seconds"],
-    ["Van stock after posting stock to the van location", "Two items returned with available quantity"],
-    ["Register parts, list and submit usage", "Open, then Submitted"],
+    ["Register parts, list and submit usage", "Open, then Submitted; van stock shows the pending usage"],
     ["Stage a signature PNG and sign off", "Visit signed and locked"],
     ["User Task memo create, read back, base64 text", "Works for the user's own tasks"],
     ["Project note as Comment Line", "Works; line number is not assigned automatically"],
-], [5.6, 6.5])
+], [5.0, 7.1], 13, 0.5)
 
 # 13 findings and risks
 s = slide("What we learned, and what is still open")
@@ -297,8 +297,7 @@ bullets(s, 0.6, 1.5, 6.1, [
 ], 16)
 bullets(s, 7.0, 1.5, 5.8, [
     "Open: camera|  photo capture from the camera is untested inside the Claude artifact sandbox.",
-    "Open: live path|  the screenshots come from demo mode. The page is set to the Bifröst Origo connector, but no live call from the page has been seen yet.",
-    "Open: UAT demo data|  seeding richer demo data in UAT waits for the connector tools to load in the build session.",
+    "Open: phone test|  the page runs its live code path in the test harness. It still has to be run once inside the Claude app on a phone.",
     "Open: offline|  no offline mode in an artifact; drafts only.",
     "Open: customers' agents|  they need a claude.ai account and the connector, which points to the PWA.",
 ], 15)

@@ -1,9 +1,13 @@
-"""Drive src/app.html in demo mode with Playwright and take phone screenshots (synthetic data only).
+"""Drive src/app.html with Playwright and take phone screenshots.
+The page runs its LIVE code path (company picker, switch_company, WhoAmI, day plan ...). A replay bridge (tools/replay.py)
+stands in for the claude.ai mcp capability and answers from responses recorded in the UAT sandbox (sanitized).
 Usage: python tools/shoot.py   (needs: pip install playwright; uses the installed Chrome)
-The script clicks through the real UI: start a visit, register parts, add a note, stop, complete,
+The script clicks through the real UI: pick the company, start a visit, register parts, add a note, stop, complete,
 draw a signature, add photos, sign off, tidy and save a memo, submit the time sheet."""
 import base64, pathlib, sys, tempfile
 from playwright.sync_api import sync_playwright
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from replay import Replay, INIT_JS
 
 root = pathlib.Path(__file__).resolve().parent.parent
 src = (root / "src" / "app.html").read_text(encoding="utf-8")
@@ -12,7 +16,7 @@ work = pathlib.Path(tempfile.mkdtemp())
 (work / "app.html").write_text(wrapped, encoding="utf-8")
 out = root / "docs" / "screenshots"
 out.mkdir(parents=True, exist_ok=True)
-base = (work / "app.html").as_uri() + "?mock=1"
+base = (work / "app.html").as_uri() + "?x=1"
 errors = []
 
 PHOTO_JS = """(n) => { const c = document.createElement('canvas'); c.width = 900; c.height = 600; const x = c.getContext('2d');
@@ -39,25 +43,36 @@ def photo(page, n):
 with sync_playwright() as p:
     b = p.chromium.launch(channel="chrome")
 
-    def new(scheme="light", extra="", wait="#main .card, #main .empty"):
+    def new(scheme="light", extra="", noresource=False, pick=True, shots=None):
+        rp = Replay(noresource=noresource)
         ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, color_scheme=scheme, has_touch=True, is_mobile=True)
         pg = ctx.new_page()
+        pg.expose_function("__bridge", rp.bridge)
+        pg.expose_function("__sample", rp.sample)
+        pg.add_init_script(INIT_JS)
         pg.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
         pg.on("pageerror", lambda e: errors.append(str(e)))
         pg.goto(base + extra)
-        pg.wait_for_selector(wait, timeout=8000)
-        return ctx, pg
+        pg.wait_for_selector("[data-co]", timeout=8000)           # first run: company picker
+        if shots:
+            shot(pg, shots[0])                                     # production companies only
+        pg.check("#coSb"); pg.wait_for_selector("button[data-co]:has-text('Origo Demo')")
+        if shots:
+            shot(pg, shots[1])                                     # with sandbox environments
+        pg.click("button[data-co]:has-text('Origo Demo')")
+        pg.wait_for_selector("#main .card, #main .empty", timeout=8000)
+        return ctx, pg, rp
 
     # day plan, confirm, running visit
-    ctx, pg = new(extra="&lang=is")
-    shot(pg, "01-day-is")
+    ctx, pg, rp = new(extra="&lang=is", shots=("13a-company-picker-prod", "13-company-picker"))
+    pg.wait_for_selector("button[data-start]"); shot(pg, "01-day-is")
     pg.click("button[data-kind=work] >> nth=0"); pg.wait_for_selector(".sheet"); shot(pg, "02-confirm-start")
     pg.click("#ok"); pg.wait_for_selector("#timer"); pg.wait_for_timeout(1500); shot(pg, "03-visit-running")
 
     # parts: low-stock warning first (cancel), then a normal registration
-    pg.wait_for_selector("#partSel"); pg.select_option("#partSel", "G-007"); pg.fill("#partQty", "3")
+    pg.wait_for_selector("#partSel"); pg.select_option("#partSel", "1019"); pg.fill("#partQty", "3")
     pg.click("#bPart"); pg.wait_for_selector(".sheet"); shot(pg, "04b-lowstock-warning"); pg.click("#cx"); pg.wait_for_timeout(300)
-    pg.select_option("#partSel", "S-220"); pg.fill("#partQty", "2")
+    pg.select_option("#partSel", "1018"); pg.fill("#partQty", "2")
     pg.click("#bPart"); pg.wait_for_selector(".sheet"); shot(pg, "04-confirm-parts"); pg.click("#ok"); pg.wait_for_timeout(500)
 
     # project note
@@ -92,10 +107,9 @@ with sync_playwright() as p:
     pg.click("[data-tab=time]"); pg.wait_for_timeout(300); shot(pg, "11-timesheet")
     ctx.close()
 
-    # English, dark; company picker; no-resource stop
-    ctx, pg = new(scheme="dark", extra="&lang=en"); shot(pg, "12-day-en-dark"); ctx.close()
-    ctx, pg = new(extra="&lang=en&setup=1", wait="#main .card"); shot(pg, "13-company-picker"); ctx.close()
-    ctx, pg = new(extra="&lang=en&noresource=1", wait="#main .card"); shot(pg, "14-no-resource"); ctx.close()
+    # English, dark; no-resource stop
+    ctx, pg, rp = new(scheme="dark", extra="&lang=en"); pg.wait_for_selector("button[data-start]"); shot(pg, "12-day-en-dark"); ctx.close()
+    ctx, pg, rp = new(extra="&lang=en", noresource=True); shot(pg, "14-no-resource"); ctx.close()
     b.close()
 
 print("console errors:", errors if errors else "none")
