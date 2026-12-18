@@ -1,0 +1,397 @@
+<title>Field Agent</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: phone-first single column, sticky header + bottom tab bar, bottom confirm sheet.
+   Palette: slate ground, one teal accent, semantic amber/red/green for state. */
+:root{--bg:#f3f5f6;--surface:#fff;--fg:#14232b;--muted:#5b6b73;--line:#d9e0e3;--accent:#0b7a75;--accent-fg:#fff;
+--warn:#a35a00;--warn-bg:#fff1d9;--bad:#b3261e;--bad-bg:#fde7e5;--ok:#1b6e3a;--ok-bg:#e1f3e7;--shadow:0 1px 2px rgba(0,0,0,.08)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a1f;--surface:#18262d;--fg:#e7eef1;--muted:#98a9b1;--line:#2b3c45;--accent:#3cc1b8;--accent-fg:#06211f;
+--warn:#ffc266;--warn-bg:#3a2a0d;--bad:#ff8f87;--bad-bg:#3b1714;--ok:#7fd69b;--ok-bg:#12301d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1a1f;--surface:#18262d;--fg:#e7eef1;--muted:#98a9b1;--line:#2b3c45;--accent:#3cc1b8;--accent-fg:#06211f;
+--warn:#ffc266;--warn-bg:#3a2a0d;--bad:#ff8f87;--bad-bg:#3b1714;--ok:#7fd69b;--ok-bg:#12301d;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;margin:0;
+padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px));padding-block:0 84px;max-width:560px;margin-inline:auto}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+header{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5;padding:12px 0 8px;display:flex;gap:8px;align-items:center;justify-content:space-between}
+h1{font-size:18px;margin:0;line-height:1.2} h2{font-size:15px;margin:18px 0 8px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.sub{color:var(--muted);font-size:13px;min-width:0}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;background:var(--line);color:var(--fg)}
+.pill.env{background:var(--warn-bg);color:var(--warn)} .pill.ok{background:var(--ok-bg);color:var(--ok)} .pill.bad{background:var(--bad-bg);color:var(--bad)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 10px;box-shadow:var(--shadow)}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.card h3{margin:0 0 2px;font-size:16px}
+button,.btn{font:inherit;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+button.danger{color:var(--bad);border-color:var(--bad)} button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+input,select,textarea{font:inherit;width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--surface);color:var(--fg);min-height:44px}
+textarea{min-height:110px;resize:vertical} label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+.timer{font-size:44px;font-variant-numeric:tabular-nums;font-weight:700;text-align:center;margin:6px 0}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);display:flex;justify-content:center;
+padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));z-index:6}
+nav div{display:flex;width:100%;max-width:560px;gap:4px} nav button{flex:1;border:0;background:none;padding:8px 2px;font-size:12px;min-height:48px;border-radius:8px}
+nav button[aria-current="true"]{background:var(--bg);color:var(--accent);font-weight:700}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums} td,th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left;font-size:14px}
+td.n,th.n{text-align:right}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--surface);width:100%;max-width:560px;border-radius:16px 16px 0 0;padding:16px max(16px,env(safe-area-inset-left,0px)) calc(16px + env(safe-area-inset-bottom,0px))}
+.sheet h3{margin:0 0 6px} .sheet pre{background:var(--bg);border-radius:8px;padding:8px;font-size:12px;overflow-x:auto;max-height:120px;margin:8px 0}
+canvas{width:100%;height:160px;border:1px dashed var(--muted);border-radius:10px;background:#fff;touch-action:none;display:block}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(70px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:30;max-width:90%}
+.empty{color:var(--muted);text-align:center;padding:22px 0}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px} .thumbs img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<body>
+<header>
+  <div style="min-width:0"><h1 id="ttl">Field Agent</h1><div class="sub" id="who"></div></div>
+  <div class="row" style="gap:6px;flex-wrap:nowrap"><span class="pill env" id="env"></span><button id="lang" aria-label="Language" style="min-height:36px;padding:4px 10px">IS</button></div>
+</header>
+<main id="main"></main>
+<nav><div id="tabs"></div></nav>
+<div id="layer"></div>
+
+<script>
+"use strict";
+/* ============ i18n (Icelandic + English) ============ */
+const I18N={
+ is:{app:"Field Agent",day:"Dagurinn",visit:"Heimsókn",van:"Bíll",time:"Tímar",memo:"Minnisblöð",
+ today:"Í dag",noVisits:"Engar áætlaðar heimsóknir í dag.",planned:"Áætlað",logged:"Skráð",h:"klst.",
+ startWork:"Hefja vinnu",startTravel:"Hefja akstur",stop:"Stöðva",complete:"Ljúka heimsókn",running:"Í gangi",noRunning:"Engin heimsókn í gangi. Veldu heimsókn undir Dagurinn.",
+ parts:"Varahlutir úr bíl",qty:"Magn",register:"Skrá notkun",available:"Til í bíl",pending:"Óbókað",below:"Undir lágmarki",send:"Senda notkun",
+ sign:"Undirskrift viðskiptavinar",signer:"Nafn undirritanda",clear:"Hreinsa",photos:"Myndir",addPhoto:"Bæta við mynd",signoff:"Staðfesta og undirrita",
+ confirm:"Staðfesta",cancel:"Hætta við",confirmTitle:"Staðfesta skrif í Business Central",willSend:"Þetta verður sent:",
+ dictate:"Tala inn",stopDict:"Stöðva",tidy:"Laga texta með gervigreind",memoTitle:"Titill",memoText:"Texti minnisblaðs",saveMemo:"Vista minnisblað",
+ myMemos:"Mín minnisblöð",noMemos:"Engin opin minnisblöð.",aiNote:"Texti var lagaður með gervigreind. Yfirfarðu hann áður en þú vistar.",
+ note:"Athugasemd á verkefni",noteHint:"Bætist við sem ný lína, núverandi athugasemdum er aldrei breytt.",addNote:"Bæta við athugasemd",
+ submitSheet:"Senda tímaskýrslu",sheet:"Tímaskýrsla",vanLoc:"Bílstaðsetning",saved:"Vistað",failed:"Mistókst",retry:"Reyna aftur",
+ noResource:"Enginn forði fannst fyrir þinn notanda. Biddu stjórnanda að skrá þig sem eiganda tímaskýrslu á forða.",
+ offline:"Engin tenging. Drög eru geymd á tækinu.",demo:"DEMO",prod:"PRODUCTION",
+ draftKept:"Drög geymd. Athugaðu minnisblaðalistann áður en þú reynir aftur.",signedOk:"Heimsókn undirrituð og læst.",customer:"Viðskiptavinur",
+ outcome:"Niðurstaða",elapsed:"Liðinn tími",kr:"kr."},
+ en:{app:"Field Agent",day:"My day",visit:"Visit",van:"Van",time:"Time",memo:"Memos",
+ today:"Today",noVisits:"No planned visits today.",planned:"Planned",logged:"Logged",h:"h",
+ startWork:"Start work",startTravel:"Start travel",stop:"Stop",complete:"Complete visit",running:"Running",noRunning:"No visit is running. Pick one under My day.",
+ parts:"Parts from van",qty:"Quantity",register:"Register usage",available:"In van",pending:"Not posted",below:"Below minimum",send:"Submit usage",
+ sign:"Customer signature",signer:"Signer name",clear:"Clear",photos:"Photos",addPhoto:"Add photo",signoff:"Confirm and sign",
+ confirm:"Confirm",cancel:"Cancel",confirmTitle:"Confirm write to Business Central",willSend:"This will be sent:",
+ dictate:"Dictate",stopDict:"Stop",tidy:"Tidy text with AI",memoTitle:"Title",memoText:"Memo text",saveMemo:"Save memo",
+ myMemos:"My memos",noMemos:"No open memos.",aiNote:"Text was tidied by AI. Review it before saving.",
+ note:"Project note",noteHint:"Added as a new line. Existing comments are never changed.",addNote:"Add note",
+ submitSheet:"Submit time sheet",sheet:"Time sheet",vanLoc:"Van location",saved:"Saved",failed:"Failed",retry:"Retry",
+ noResource:"No resource was found for your user. Ask an administrator to set you as time sheet owner on a resource.",
+ offline:"No connection. Drafts are kept on this device.",demo:"DEMO",prod:"PRODUCTION",
+ draftKept:"Draft kept. Check the memo list before you retry.",signedOk:"Visit signed and locked.",customer:"Customer",
+ outcome:"Outcome",elapsed:"Elapsed",kr:"ISK"}
+};
+const Q=new URLSearchParams(location.search);
+let lang=(()=>{try{return localStorage.getItem("fa.lang")}catch(e){return null}})()||((navigator.language||"").startsWith("is")?"is":"en");
+if(Q.get("lang"))lang=Q.get("lang");
+const t=k=>(I18N[lang][k]??k);
+const fmtNum=(n,d=0)=>new Intl.NumberFormat(lang==="is"?"is-IS":"en-GB",{minimumFractionDigits:d,maximumFractionDigits:d}).format(n);
+const fmtDate=s=>{if(!s)return"";const [y,m,d]=s.slice(0,10).split("-");return lang==="is"?`${d}.${m}.${y}`:`${d}/${m}/${y}`};
+const fmtTime=iso=>new Date(iso).toLocaleTimeString(lang==="is"?"is-IS":"en-GB",{hour:"2-digit",minute:"2-digit",hour12:false});
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=()=>crypto.randomUUID();
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ============ Bifrost client ============ */
+/* In a published artifact calls go through the viewer's claude.ai connector (mcp capability).
+   With ?mock=1 a stateful fake with synthetic data answers instead (used for screenshots and tests). */
+const MOCK=Q.get("mock")==="1";
+const SERVER=Q.get("server")||"Bifröst";
+const SESSION=(()=>{let s=store.get("fa.session",null);if(!s){s=uid();store.set("fa.session",s)}return s})();
+let mcpP=null;
+async function rawCall(tool,input){
+  mcpP=mcpP||(window.claude&&claude.use?claude.use("mcp"):Promise.resolve(null));
+  const mcp=await mcpP; if(!mcp) throw Object.assign(new Error("mcp capability unavailable"),{code:"no_mcp"});
+  const res=await mcp.callTool(SERVER,tool,input);
+  const p=res&&res.payload!==undefined?res.payload:res;
+  return typeof p==="string"?JSON.parse(p):p;
+}
+async function bf(type,data,{write=false,subject}={}){
+  if(MOCK) return mockCall(type,data,subject);
+  const input={session_id:SESSION,message_type:type};
+  if(data)input.data=data; if(subject)input.subject=subject;
+  let last;
+  for(let i=0;i<(write?1:3);i++){            // reads retry (ConnectTimeout seen in UAT); writes never auto-retry
+    try{const r=await rawCall(write?"inbound_invoke":"outbound_invoke",input);
+        if(r&&(r.status==="Error"||r.status==="error")){throw Object.assign(new Error(r.error||r.message||"error"),{code:r.code,nextStep:r.nextStep,r})}
+        return r}
+    catch(e){last=e; if(write||e.code!==undefined&&e.code!=="ConnectTimeout"&&!/timed out/i.test(e.message))throw e; await new Promise(s=>setTimeout(s,800*(i+1)))}
+  }
+  throw last;
+}
+
+/* ============ Mock (synthetic data only) ============ */
+const today=new Date().toISOString().slice(0,10);
+const M={visits:[{projectNo:"P-1001",taskNo:"2000",description:"Callouts and repairs",customerName:"Demo Customer ehf.",phone:"5550000",planningDate:today,lineNo:910000,plannedHours:2,loggedHours:0,timeSheetNo:null,timeSheetLineNo:null,openUsage:0,address:{name:"Demo Customer ehf.",address:"Testgata 1",city:"Reykjavik",postCode:"101",country:"IS"}},
+{projectNo:"P-1002",taskNo:"1000",description:"Routine maintenance",customerName:"Sample Foods ehf.",phone:"5550001",planningDate:today,lineNo:910010,plannedHours:1.5,loggedHours:0,timeSheetNo:null,timeSheetLineNo:null,openUsage:0,address:{name:"Sample Foods ehf.",address:"Prufuvegur 7",city:"Akureyri",postCode:"600",country:"IS"}}],
+ stock:[{itemNo:"F-100",description:"Filter, standard",inventory:20,pendingUsage:0,available:20,binCode:"",belowMinimum:false},{itemNo:"S-220",description:"Seal kit",inventory:8,pendingUsage:0,available:8,binCode:"",belowMinimum:false},{itemNo:"H-050",description:"Hose 1 m",inventory:2,pendingUsage:0,available:2,binCode:"",belowMinimum:true}],
+ running:null,visitSeq:0,usage:[],memos:[],comments:[]};
+async function mockCall(type,d={},subject){
+  await new Promise(r=>setTimeout(r,120));
+  switch(type){
+  case"Help.WhoAmI.Get":return{status:"Success",user:{userName:"DEMO.USER",userSecurityId:"00000000-0000-0000-0000-00000000D3M0"},resource:{no:"DEMO",name:"Demo Technician",type:"Person"},environment:{name:"Demo",isProduction:false,companyName:"Demo Company"},personalization:{languageId:1039}};
+  case"Projects.MyDay.Get":return{status:"Success",technician:{resourceNo:"DEMO",name:"Demo Technician"},visits:M.visits,nextVisit:M.visits[0],summary:`${M.visits.length} planned`};
+  case"Projects.VanStock.Get":return{status:"Success",location:"VAN1",items:M.stock};
+  case"Projects.Visit.Start":{if(M.running)throw Object.assign(new Error("Stop the running visit first"),{code:"PreconditionFailed"});M.visitSeq++;M.running={visitId:M.visitSeq,startedAt:new Date().toISOString(),projectNo:d.projectNo,taskNo:d.taskNo,kind:d.kind};return{status:"Success",visitId:M.visitSeq,startedAt:M.running.startedAt}}
+  case"Projects.Visit.Stop":{const r=M.running;M.running=null;const h=Math.round((Date.now()-new Date(r.startedAt))/36e5*4)/4;return{status:"Success",visitId:r.visitId,hours:h,timeSheetNo:"TS-DEMO1",day:today}}
+  case"Projects.Visit.Complete":return{status:"Success",visit:{visitId:d.visitId,status:"Completed"}};
+  case"Projects.VisitItem.Register":{(d.items||[]).forEach(i=>{const s=M.stock.find(x=>x.itemNo===i.itemNo);if(s){s.pendingUsage+=i.quantity;s.available=s.inventory-s.pendingUsage}M.usage.push({entryNo:M.usage.length+1,itemNo:i.itemNo,quantity:i.quantity,status:"Open"})});return{status:"Success",lines:M.usage,shortages:[]}}
+  case"Projects.Usage.List":return{status:"Success",lines:M.usage};
+  case"Projects.Usage.Submit":M.usage.forEach(u=>u.status="Submitted");return{status:"Success",lines:M.usage};
+  case"Projects.MyTimeSheet.Submit":return{status:"Success",lines:[{timeSheetNo:"TS-DEMO1",lineNo:10000,status:"Submitted"}]};
+  case"Storage.Upload.Begin":return{status:"Success",data:{uploadId:uid()}};
+  case"Storage.Upload.Append":return{status:"Success",data:{received:d.contentBase64.length}};
+  case"Storage.Upload.CommitToStaging":return{status:"Success",data:{stagingId:uid()}};
+  case"Projects.Visit.SignOff":return{status:"Success",visit:{visitId:d.visitId,signed:true,locked:true,signerName:d.signerName}};
+  case"Data.Records.Get":
+    if(subject==="User Task")return{status:"Success",result:M.memos.map(m=>({id:m.id,primaryKey:{ID:String(m.n)},fields:m.fields}))};
+    if(subject==="Comment Line")return{status:"Success",result:M.comments};
+    return{status:"Success",result:[]};
+  case"Data.Records.Set":
+    if(subject==="User Task"){const n=M.memos.length+1;M.memos.unshift({id:uid(),n,fields:{Title:d.data[0].fields.Title,Description:d.data[0].fields.Description,CreatedDateTime:new Date().toISOString(),PercentComplete:"0"}});return{status:"Success",insertedCount:1}}
+    if(subject==="Comment Line"){d.data.forEach(r=>M.comments.push({primaryKey:r.primaryKey,fields:r.fields}));return{status:"Success",insertedCount:d.data.length}}
+  }
+  return{status:"Success"};
+}
+
+/* ============ State ============ */
+const S={tab:"day",who:null,resourceNo:null,userGuid:null,env:null,visits:null,stock:null,running:store.get("fa.running",null),tick:null,
+ memoTitle:"",memoText:"",ai:false,sigDirty:false,photos:[],sheetNo:store.get("fa.sheet",null),notes:null,memos:null,dict:null,busy:false,lastVisit:store.get("fa.lastVisit",null)};
+const main=document.getElementById("main"),layer=document.getElementById("layer");
+function toast(msg,bad){const e=document.createElement("div");e.className="toast";e.setAttribute("role","status");e.textContent=msg;if(bad)e.style.background="var(--bad)";document.body.appendChild(e);setTimeout(()=>e.remove(),3200)}
+function errText(e){return (e.nextStep?e.message+" "+e.nextStep:e.message)||String(e)}
+
+/* Confirmation sheet: every write goes through this. Resolves true only on explicit confirm. */
+function confirmWrite(title,lines,type,payload){
+  return new Promise(res=>{
+    const bg=document.createElement("div");bg.className="sheet-bg";
+    bg.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(t("confirmTitle"))}"><h3>${esc(title)}</h3><div class="sub">${esc(t("confirmTitle"))}</div>
+    <p style="margin:10px 0 4px">${esc(t("willSend"))}</p><ul style="margin:0;padding-left:18px">${lines.map(l=>`<li>${esc(l)}</li>`).join("")}</ul>
+    <pre>${esc(type)}\n${esc(JSON.stringify(payload,(k,v)=>typeof v==="string"&&v.length>60?v.slice(0,24)+"…("+v.length+")":v,1))}</pre>
+    <div class="row" style="margin-top:10px"><button id="cx" style="flex:1">${esc(t("cancel"))}</button><button id="ok" class="primary" style="flex:1">${esc(t("confirm"))}</button></div></div>`;
+    layer.appendChild(bg);const done=v=>{bg.remove();res(v)};
+    bg.querySelector("#cx").onclick=()=>done(false);bg.querySelector("#ok").onclick=()=>done(true);
+    bg.addEventListener("click",e=>{if(e.target===bg)done(false)});bg.querySelector("#ok").focus();
+  });
+}
+async function write(title,lines,type,payload,opts={}){
+  const body={...payload,clientRequestId:opts.noCrid?undefined:(opts.crid||uid())};
+  if(opts.noCrid)delete body.clientRequestId;
+  if(!await confirmWrite(title,lines,type,body))return null;
+  try{S.busy=true;const r=await bf(type,body,{write:true,subject:opts.subject});toast(t("saved")+": "+title);return r}
+  catch(e){toast(t("failed")+": "+errText(e),true);return null}
+  finally{S.busy=false}
+}
+
+/* ============ Rendering ============ */
+const TABS=[["day","day"],["visit","visit"],["van","van"],["time","time"],["memo","memo"]];
+function renderChrome(){
+  document.documentElement.lang=lang;
+  document.getElementById("tabs").innerHTML=TABS.map(([k,l])=>`<button data-tab="${k}" aria-current="${S.tab===k}">${esc(t(l))}</button>`).join("");
+  document.getElementById("lang").textContent=lang==="is"?"EN":"IS";
+  document.getElementById("who").textContent=S.who?`${S.who.name} (${S.resourceNo})`:"";
+  const env=document.getElementById("env");env.textContent=MOCK?t("demo"):(S.env&&S.env.isProduction?t("prod"):(S.env&&S.env.name)||"");
+  env.className="pill env"+(S.env&&!S.env.isProduction&&!MOCK?"":"");
+}
+function render(){renderChrome();({day:vDay,visit:vVisit,van:vVan,time:vTime,memo:vMemo})[S.tab]();}
+document.getElementById("tabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(!b)return;S.tab=b.dataset.tab;if(S.tab!=="memo"&&S.dict){S.dict.stop();S.dict=null}render();load()};
+document.getElementById("lang").onclick=()=>{lang=lang==="is"?"en":"is";store.set("fa.lang",lang);try{localStorage.setItem("fa.lang",lang)}catch(e){}render()};
+
+function elapsedStr(){if(!S.running)return"00:00:00";const s=Math.max(0,Math.floor((Date.now()-new Date(S.running.startedAt))/1000));return[s/3600|0,(s%3600)/60|0,s%60].map(n=>String(n).padStart(2,"0")).join(":")}
+function startTick(){clearInterval(S.tick);if(S.running&&S.tab==="visit"){S.tick=setInterval(()=>{const e=document.getElementById("timer");if(e)e.textContent=elapsedStr()},1000)}}
+
+function vDay(){
+  if(!S.resourceNo&&S.who===false){main.innerHTML=`<div class="card"><span class="pill bad">!</span> ${esc(t("noResource"))}</div>`;return}
+  const v=S.visits;
+  main.innerHTML=`<h2>${esc(t("today"))} · ${esc(fmtDate(today))}</h2>`+(v===null?`<div class="empty">…</div>`:v.length===0?`<div class="empty">${esc(t("noVisits"))}</div>`:
+  v.map((x,i)=>`<div class="card"><div class="row"><div style="min-width:0"><h3>${esc(x.customerName)}</h3><div class="sub">${esc(x.projectNo)} / ${esc(x.taskNo)} · ${esc(x.description)}</div>
+  ${x.address?`<div class="sub">${esc(x.address.address)}, ${esc(x.address.postCode)} ${esc(x.address.city)}</div>`:""}</div>
+  <div style="text-align:right"><span class="pill">${esc(t("planned"))} ${fmtNum(x.plannedHours,1)} ${esc(t("h"))}</span><div class="sub">${esc(t("logged"))} ${fmtNum(x.loggedHours,1)} ${esc(t("h"))}</div></div></div>
+  <div class="row" style="margin-top:10px"><button data-start="${i}" data-kind="travel" style="flex:1">${esc(t("startTravel"))}</button><button class="primary" data-start="${i}" data-kind="work" style="flex:1">${esc(t("startWork"))}</button></div></div>`).join(""));
+  main.querySelectorAll("[data-start]").forEach(b=>b.onclick=()=>startVisit(S.visits[+b.dataset.start],b.dataset.kind));
+}
+async function startVisit(v,kind){
+  const payload={resourceNo:S.resourceNo,projectNo:v.projectNo,taskNo:v.taskNo,kind};
+  if(S.running)payload.autoStop=true;
+  const r=await write(kind==="work"?t("startWork"):t("startTravel"),[`${v.customerName}`,`${v.projectNo} / ${v.taskNo}`,fmtDate(today)],"Projects.Visit.Start",payload);
+  if(r){S.running={visitId:r.visitId,startedAt:r.startedAt,projectNo:v.projectNo,taskNo:v.taskNo,kind,customer:v.customerName};store.set("fa.running",S.running);S.lastVisit={...S.running};store.set("fa.lastVisit",S.lastVisit);S.tab="visit";S.notes=null;render();load()}
+}
+
+function vVisit(){
+  const r=S.running,lv=S.lastVisit;
+  if(!r&&!(lv&&lv.stopped)){main.innerHTML=`<div class="empty">${esc(t("noRunning"))}</div>`;return}
+  const cur=r||lv;
+  main.innerHTML=`<div class="card"><div class="row"><div style="min-width:0"><h3>${esc(cur.customer||cur.projectNo)}</h3><div class="sub">${esc(cur.projectNo)} / ${esc(cur.taskNo)} · ${esc(cur.kind)}</div></div>
+   ${r?`<span class="pill ok">${esc(t("running"))}</span>`:`<span class="pill">${esc(t("stop"))}</span>`}</div>
+   <div class="timer" id="timer" aria-live="off">${esc(elapsedStr())}</div>
+   <div class="row">${r?`<button class="danger" id="bStop" style="flex:1">${esc(t("stop"))}</button>`:""}<button class="primary" id="bDone" style="flex:1">${esc(t("complete"))}</button></div></div>
+   <h2>${esc(t("parts"))}</h2><div class="card" id="partsBox"></div>
+   <h2>${esc(t("note"))}</h2><div class="card"><div class="sub">${esc(t("noteHint"))}</div>
+     <label for="noteTxt">${esc(t("note"))}</label><textarea id="noteTxt" style="min-height:70px"></textarea><div style="margin-top:8px"><button id="bNote">${esc(t("addNote"))}</button></div></div>
+   <h2>${esc(t("sign"))}</h2><div class="card"><label for="signer">${esc(t("signer"))}</label><input id="signer" autocomplete="off">
+     <label>${esc(t("sign"))}</label><canvas id="sig" aria-label="${esc(t("sign"))}"></canvas>
+     <div class="row" style="margin-top:8px"><button id="bClr">${esc(t("clear"))}</button><label class="btn" for="photo" style="margin:0;display:inline-flex;align-items:center;color:var(--fg)">${esc(t("addPhoto"))}</label>
+     <input id="photo" type="file" accept="image/*" capture="environment" hidden></div><div class="thumbs" id="thumbs"></div>
+     <div style="margin-top:10px"><button class="primary" id="bSign" style="width:100%">${esc(t("signoff"))}</button></div></div>`;
+  startTick();partsBox();initSig();
+  const bs=document.getElementById("bStop");if(bs)bs.onclick=stopVisit;
+  document.getElementById("bDone").onclick=completeVisit;document.getElementById("bNote").onclick=addNote;document.getElementById("bSign").onclick=signOff;
+  document.getElementById("photo").onchange=addPhoto;renderThumbs();
+}
+async function stopVisit(){
+  const r=await write(t("stop"),[`${S.running.projectNo} / ${S.running.taskNo}`],"Projects.Visit.Stop",{resourceNo:S.resourceNo,visitId:S.running.visitId});
+  if(r){S.sheetNo=r.timeSheetNo||S.sheetNo;store.set("fa.sheet",S.sheetNo);S.lastVisit={...S.running,stopped:true,hours:r.hours};S.running=null;store.set("fa.running",null);store.set("fa.lastVisit",S.lastVisit);toast(`${fmtNum(r.hours,2)} ${t("h")}`);render()}
+}
+async function completeVisit(){
+  const v=S.running||S.lastVisit;
+  const r=await write(t("complete"),[`${v.projectNo} / ${v.taskNo}`],"Projects.Visit.Complete",{resourceNo:S.resourceNo,visitId:v.visitId});
+  if(r){S.running=null;store.set("fa.running",null);S.lastVisit={...v,stopped:true,completed:true};store.set("fa.lastVisit",S.lastVisit);render()}
+}
+function partsBox(){
+  const box=document.getElementById("partsBox");if(!box)return;
+  const st=S.stock||[];
+  box.innerHTML=st.length?`<label for="partSel">${esc(t("parts"))}</label><select id="partSel">${st.map(i=>`<option value="${esc(i.itemNo)}">${esc(i.itemNo)} · ${esc(i.description)} (${fmtNum(i.available)})</option>`).join("")}</select>
+   <label for="partQty">${esc(t("qty"))}</label><input id="partQty" type="number" min="1" step="1" value="1" inputmode="numeric">
+   <div class="row" style="margin-top:8px"><button id="bPart" class="primary" style="flex:1">${esc(t("register"))}</button><button id="bUsage" style="flex:1">${esc(t("send"))}</button></div>`:`<div class="empty">…</div>`;
+  const b=document.getElementById("bPart");if(b)b.onclick=async()=>{
+    const itemNo=document.getElementById("partSel").value,q=+document.getElementById("partQty").value,v=S.running||S.lastVisit;
+    const item=S.stock.find(i=>i.itemNo===itemNo);if(!(q>0))return;
+    if(q>item.available&&!await confirmWrite(t("below"),[`${itemNo}: ${q} > ${item.available}`],"warning",{itemNo,quantity:q,available:item.available}))return;
+    const r=await write(t("register"),[`${itemNo} · ${item.description}`,`${t("qty")}: ${q}`],"Projects.VisitItem.Register",{resourceNo:S.resourceNo,projectNo:v.projectNo,taskNo:v.taskNo,items:[{itemNo,quantity:q}]});
+    if(r){S.stock=null;load()}};
+  const u=document.getElementById("bUsage");if(u)u.onclick=async()=>{const sh=S.sheetNo;if(!sh){toast(t("sheet")+"?",true);return}
+    const r=await write(t("send"),[`${t("sheet")} ${sh}`],"Projects.Usage.Submit",{timeSheetNo:sh},{noCrid:true});if(r){toast(t("saved"))}};
+}
+async function addNote(){
+  const txt=document.getElementById("noteTxt").value.trim();if(!txt)return;const v=S.running||S.lastVisit;
+  const stamp=`[Field note ${S.resourceNo} ${new Date().toISOString().slice(0,10)}] `;
+  const full=stamp+txt,chunks=[];for(let i=0;i<full.length;i+=80)chunks.push(full.slice(i,i+80));      // Comment is 80 chars
+  let rows;try{const e=await bf("Data.Records.Get",{tableView:`WHERE(Table Name=FILTER(Job),No.=FILTER(${v.projectNo}))`,take:500},{subject:"Comment Line"});rows=e.result||[]}catch(e){toast(errText(e),true);return}
+  let next=rows.reduce((m,r)=>Math.max(m,+r.primaryKey.LineNo_||0),0)+10000;                               // never overwrite: max+1 step
+  const data=chunks.map(c=>({primaryKey:{TableName:"Job",No_:v.projectNo,LineNo_:(next+=10000)},fields:{Comment:c}}));
+  const r=await write(t("addNote"),[`${v.projectNo}: ${chunks.length} line(s)`,txt.slice(0,80)],"Data.Records.Set",{data},{subject:"Comment Line",noCrid:true});
+  if(r)document.getElementById("noteTxt").value="";
+}
+
+/* signature + photos */
+let sigCtx,drawing=false;
+function initSig(){
+  const c=document.getElementById("sig");if(!c)return;const dpr=window.devicePixelRatio||1;c.width=c.clientWidth*dpr;c.height=c.clientHeight*dpr;
+  sigCtx=c.getContext("2d");sigCtx.scale(dpr,dpr);sigCtx.lineWidth=2.4;sigCtx.lineCap="round";sigCtx.strokeStyle="#111";S.sigDirty=false;
+  const pos=e=>{const r=c.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+  c.onpointerdown=e=>{drawing=true;c.setPointerCapture(e.pointerId);const[x,y]=pos(e);sigCtx.beginPath();sigCtx.moveTo(x,y)};
+  c.onpointermove=e=>{if(!drawing)return;const[x,y]=pos(e);sigCtx.lineTo(x,y);sigCtx.stroke();S.sigDirty=true};
+  c.onpointerup=c.onpointercancel=()=>{drawing=false};
+  document.getElementById("bClr").onclick=()=>{sigCtx.clearRect(0,0,c.width,c.height);S.sigDirty=false};
+  if(Q.get("demosig")==="1"){sigCtx.beginPath();sigCtx.moveTo(20,110);sigCtx.bezierCurveTo(60,20,90,150,130,70);sigCtx.bezierCurveTo(160,20,190,130,260,60);sigCtx.stroke();S.sigDirty=true}
+}
+function toB64(blob){return new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(",")[1]);f.readAsDataURL(blob)})}
+async function shrink(file){                                    // phone photos are large: scale to <=1280px JPEG
+  const bmp=await createImageBitmap(file),k=Math.min(1,1280/Math.max(bmp.width,bmp.height));
+  const c=document.createElement("canvas");c.width=bmp.width*k;c.height=bmp.height*k;c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
+  return new Promise(r=>c.toBlob(r,"image/jpeg",.82));
+}
+async function addPhoto(e){const f=e.target.files[0];if(!f)return;if(S.photos.length>=10){return}
+  try{const b=await shrink(f);S.photos.push({blob:b,url:URL.createObjectURL(b)});renderThumbs()}catch(err){toast(errText(err),true)}e.target.value=""}
+function renderThumbs(){const el=document.getElementById("thumbs");if(el)el.innerHTML=S.photos.map(p=>`<img src="${p.url}" alt="">`).join("")}
+async function stage(blob,fileName,contentType){
+  const b64=await toB64(blob),declaredSize=blob.size;
+  const b=await bf("Storage.Upload.Begin",{fileName,declaredSize},{write:true});const uploadId=b.data.uploadId;
+  const CH=1048576*3/4*1; // base64 chars per chunk ~1 MiB
+  for(let i=0,seq=1;i<b64.length;i+=1048576,seq++)await bf("Storage.Upload.Append",{uploadId,sequence:seq,contentBase64:b64.slice(i,i+1048576)},{write:true});
+  const c=await bf("Storage.Upload.CommitToStaging",{uploadId,contentType},{write:true});return c.data.stagingId;
+}
+async function signOff(){
+  const v=S.lastVisit||S.running,name=document.getElementById("signer").value.trim();
+  if(!name||!S.sigDirty){toast(t("signer")+" / "+t("sign"),true);return}
+  const c=document.getElementById("sig");
+  if(S.running){toast(t("complete"),true);return}
+  const ok=await confirmWrite(t("signoff"),[`${t("signer")}: ${name}`,`${t("photos")}: ${S.photos.length}`,`${v.projectNo} / ${v.taskNo}`],"Projects.Visit.SignOff",{visitId:v.visitId,signerName:name,signatureStagingId:"<staged PNG>",photoStagingIds:S.photos.map((_,i)=>"<photo "+(i+1)+">")});
+  if(!ok)return;
+  try{
+    const sigBlob=await new Promise(r=>c.toBlob(r,"image/png"));
+    const sigId=await stage(sigBlob,"signature.png","image/png");
+    const photoIds=[];for(const [i,p] of S.photos.entries())photoIds.push(await stage(p.blob,`photo-${i+1}.jpg`,"image/jpeg"));
+    const r=await bf("Projects.Visit.SignOff",{resourceNo:S.resourceNo,visitId:v.visitId,signerName:name,signatureStagingId:sigId,photoStagingIds:photoIds.length?photoIds:undefined,clientRequestId:uid()},{write:true});
+    toast(t("signedOk"));S.photos=[];S.lastVisit=null;store.set("fa.lastVisit",null);S.tab="day";render();load();
+  }catch(e){toast(t("failed")+": "+errText(e),true)}
+}
+
+function vVan(){
+  const st=S.stock;
+  main.innerHTML=`<h2>${esc(t("vanLoc"))}${S.vanLoc?" · "+esc(S.vanLoc):""}</h2>`+(st===null?`<div class="empty">…</div>`:`<div class="card"><table><tr><th>#</th><th class="n">${esc(t("available"))}</th><th class="n">${esc(t("pending"))}</th></tr>`+
+  st.map(i=>`<tr><td><b>${esc(i.itemNo)}</b><div class="sub">${esc(i.description)}</div>${i.belowMinimum?`<span class="pill bad">${esc(t("below"))}</span>`:""}</td><td class="n">${fmtNum(i.available)}</td><td class="n">${fmtNum(i.pendingUsage)}</td></tr>`).join("")+`</table></div>`);
+}
+function vTime(){
+  main.innerHTML=`<h2>${esc(t("sheet"))}</h2><div class="card"><div class="row"><div><h3>${esc(S.sheetNo||"–")}</h3><div class="sub">${esc(t("elapsed"))}: ${S.lastVisit&&S.lastVisit.hours!=null?fmtNum(S.lastVisit.hours,2)+" "+t("h"):"–"}</div></div>
+   <button class="primary" id="bSheet" ${S.sheetNo?"":"disabled"}>${esc(t("submitSheet"))}</button></div></div>`;
+  const b=document.getElementById("bSheet");if(b)b.onclick=async()=>{await write(t("submitSheet"),[`${t("sheet")} ${S.sheetNo}`],"Projects.MyTimeSheet.Submit",{timeSheetNo:S.sheetNo},{noCrid:true})};
+}
+
+/* memos: User Task assigned to myself */
+const b64utf8=s=>btoa(unescape(encodeURIComponent(s))),fromB64=s=>{try{return decodeURIComponent(escape(atob(s)))}catch(e){return""}};
+function vMemo(){
+  const draft=store.get("fa.draft",null);if(draft&&!S.memoText&&!S.memoTitle){S.memoTitle=draft.title||"";S.memoText=draft.text||""}
+  const dictOk=!!S.dictCap;
+  main.innerHTML=`<div class="card"><label for="mTitle">${esc(t("memoTitle"))}</label><input id="mTitle" value="${esc(S.memoTitle)}">
+   <label for="mText">${esc(t("memoText"))}</label><textarea id="mText">${esc(S.memoText)}</textarea>${S.ai?`<div class="sub" style="margin-top:6px"><span class="pill env">AI</span> ${esc(t("aiNote"))}</div>`:""}
+   <div class="row" style="margin-top:8px">${dictOk?`<button id="bDict">${esc(S.dict?t("stopDict"):t("dictate"))}</button>`:""}<button id="bTidy">${esc(t("tidy"))}</button></div>
+   <div style="margin-top:8px"><button class="primary" id="bMemo" style="width:100%">${esc(t("saveMemo"))}</button></div></div>
+   <h2>${esc(t("myMemos"))}</h2><div id="memoList">${S.memos===null?`<div class="empty">…</div>`:S.memos.length===0?`<div class="empty">${esc(t("noMemos"))}</div>`:S.memos.map(m=>`<div class="card"><h3>${esc(m.fields.Title)}</h3><div class="sub">${esc(fmtDate(m.fields.CreatedDateTime))} ${m.fields.CreatedDateTime?esc(fmtTime(m.fields.CreatedDateTime)):""}</div><div style="white-space:pre-wrap">${esc(fromB64(m.fields.Description||""))}</div></div>`).join("")}</div>`;
+  const ti=document.getElementById("mTitle"),tx=document.getElementById("mText");
+  const keep=()=>{S.memoTitle=ti.value;S.memoText=tx.value;store.set("fa.draft",{title:ti.value,text:tx.value})};ti.oninput=tx.oninput=keep;
+  document.getElementById("bMemo").onclick=saveMemo;document.getElementById("bTidy").onclick=tidy;
+  const bd=document.getElementById("bDict");if(bd)bd.onclick=toggleDict;
+}
+async function toggleDict(){
+  if(S.dict){await S.dict.stop();S.dict=null;render();return}
+  const d=S.dictCap;d.onFinal(({text})=>{S.memoText=(S.memoText+" "+text).trim();const tx=document.getElementById("mText");if(tx)tx.value=S.memoText;store.set("fa.draft",{title:S.memoTitle,text:S.memoText})});
+  d.onState(({state})=>{if(state==="idle"){S.dict=null;render()}});
+  try{await d.start();S.dict=d;render()}catch(e){toast(errText(e),true)}
+}
+async function tidy(){
+  const text=S.memoText.trim();if(!text)return;
+  try{
+    let out;
+    if(MOCK){out={title:text.split(/[.!?,\n]/)[0].slice(0,60),text:text.replace(/\s+/g," ").replace(/^./,c=>c.toUpperCase())}}
+    else{const sample=await claude.use("sample");out=await sample.json(`Return JSON {"title": string (max 60 chars), "text": string}. Tidy this dictated field memo: fix punctuation and obvious speech-recognition slips, keep the language and all facts, do not add information.\n\n${text}`)}
+    S.memoTitle=out.title;S.memoText=out.text;S.ai=true;store.set("fa.draft",{title:S.memoTitle,text:S.memoText});render();
+  }catch(e){toast(errText(e),true)}
+}
+async function saveMemo(){
+  const title=S.memoTitle.trim()||S.memoText.trim().slice(0,60),text=S.memoText.trim();if(!text)return;
+  const payload={data:[{primaryKey:{ID:0},fields:{Title:title,Description:b64utf8(text),AssignedTo:S.userGuid,PercentComplete:0,Priority:"Normal"}}]};
+  const r=await write(t("saveMemo"),[title,text.slice(0,120)],"Data.Records.Set",payload,{subject:"User Task",noCrid:true});
+  if(r){S.memoTitle=S.memoText="";S.ai=false;store.set("fa.draft",null);S.memos=null;render();load()}
+  else toast(t("draftKept"));                              // Data.Records.Set has no clientRequestId: warn before retry
+}
+
+/* ============ Loading ============ */
+async function boot(){
+  try{
+    const w=await bf("Help.WhoAmI.Get");
+    if(!w.resource||!w.resource.no){S.who=false;S.resourceNo=null;render();return}      // decision: error out, no fallback
+    S.who=w.resource;S.resourceNo=w.resource.no;S.userGuid=w.user&&w.user.userSecurityId;S.env=w.environment;
+  }catch(e){main.innerHTML=`<div class="card"><span class="pill bad">${esc(t("failed"))}</span> ${esc(errText(e))}</div>`;return}
+  if(!MOCK){try{S.dictCap=await claude.use("dictation")}catch(e){S.dictCap=null}} else S.dictCap=null;
+  render();load();
+}
+async function load(){
+  if(!S.resourceNo)return;
+  try{
+    if(S.tab==="day"&&S.visits===null||S.tab==="day"&&S.reload){const r=await bf("Projects.MyDay.Get",{resourceNo:S.resourceNo,include:["address"]});S.visits=r.visits||[];}
+    if((S.tab==="van"||S.tab==="visit")&&S.stock===null){const r=await bf("Projects.VanStock.Get",{});S.stock=r.items||[];S.vanLoc=r.location;}
+    if(S.tab==="memo"&&S.memos===null){const r=await bf("Data.Records.Get",{tableView:`SORTING(ID) WHERE(Assigned To=FILTER(${S.userGuid}))`,take:25},{subject:"User Task"});
+      S.memos=(r.result||[]).filter(m=>!m.fields.CompletedDateTime).sort((a,b)=>String(b.fields.CreatedDateTime).localeCompare(a.fields.CreatedDateTime))}
+    render();
+  }catch(e){main.innerHTML=`<div class="card"><span class="pill bad">${esc(t("failed"))}</span> ${esc(errText(e))}<div style="margin-top:8px"><button id="bRetry">${esc(t("retry"))}</button></div></div>`;document.getElementById("bRetry").onclick=()=>{S.visits=S.stock=S.memos=null;boot()}}
+}
+window.addEventListener("offline",()=>toast(t("offline"),true));
+if(Q.get("tab"))S.tab=Q.get("tab");
+if(Q.get("demo")==="visit"){S.running={visitId:1,startedAt:new Date(Date.now()-1000*60*47-13000).toISOString(),projectNo:"P-1001",taskNo:"2000",kind:"work",customer:"Demo Customer ehf."};}
+boot();
+</script>
