@@ -100,7 +100,7 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v)
 /* In a published artifact calls go through the viewer's claude.ai connector (mcp capability).
    With ?mock=1 a stateful fake with synthetic data answers instead (used for screenshots and tests). */
 const MOCK=Q.get("mock")==="1";
-const SERVER=Q.get("server")||"Bifröst";
+const SERVER=Q.get("server")||"Bifröst Origo";   // claude.ai connector display name
 const SESSION=(()=>{let s=store.get("fa.session",null);if(!s){s=uid();store.set("fa.session",s)}return s})();
 let mcpP=null;
 async function rawCall(tool,input){
