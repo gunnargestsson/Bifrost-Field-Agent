@@ -43,7 +43,6 @@ canvas{width:100%;height:160px;border:1px dashed var(--muted);border-radius:10px
 .thumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px} .thumbs img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
-<body>
 <header>
   <div style="min-width:0"><h1 id="ttl">Field Agent</h1><div class="sub" id="who"></div></div>
   <div class="row" style="gap:6px;flex-wrap:nowrap"><span class="pill env" id="env"></span><button id="lang" aria-label="Language" style="min-height:36px;padding:4px 10px">IS</button></div>
@@ -67,7 +66,7 @@ const I18N={
  note:"Athugasemd á verkefni",noteHint:"Bætist við sem ný lína, núverandi athugasemdum er aldrei breytt.",addNote:"Bæta við athugasemd",
  submitSheet:"Senda tímaskýrslu",sheet:"Tímaskýrsla",vanLoc:"Bílstaðsetning",saved:"Vistað",failed:"Mistókst",retry:"Reyna aftur",
  noResource:"Enginn forði fannst fyrir þinn notanda. Biddu stjórnanda að skrá þig sem eiganda tímaskýrslu á forða.",
- offline:"Engin tenging. Drög eru geymd á tækinu.",demo:"DEMO",prod:"PRODUCTION",
+ company:"Veldu fyrirtæki",manual:"Slá inn handvirkt",offline:"Engin tenging. Drög eru geymd á tækinu.",demo:"DEMO",prod:"PRODUCTION",
  draftKept:"Drög geymd. Athugaðu minnisblaðalistann áður en þú reynir aftur.",signedOk:"Heimsókn undirrituð og læst.",customer:"Viðskiptavinur",
  outcome:"Niðurstaða",elapsed:"Liðinn tími",kr:"kr."},
  en:{app:"Field Agent",day:"My day",visit:"Visit",van:"Van",time:"Time",memo:"Memos",
@@ -81,7 +80,7 @@ const I18N={
  note:"Project note",noteHint:"Added as a new line. Existing comments are never changed.",addNote:"Add note",
  submitSheet:"Submit time sheet",sheet:"Time sheet",vanLoc:"Van location",saved:"Saved",failed:"Failed",retry:"Retry",
  noResource:"No resource was found for your user. Ask an administrator to set you as time sheet owner on a resource.",
- offline:"No connection. Drafts are kept on this device.",demo:"DEMO",prod:"PRODUCTION",
+ company:"Choose company",manual:"Enter manually",offline:"No connection. Drafts are kept on this device.",demo:"DEMO",prod:"PRODUCTION",
  draftKept:"Draft kept. Check the memo list before you retry.",signedOk:"Visit signed and locked.",customer:"Customer",
  outcome:"Outcome",elapsed:"Elapsed",kr:"ISK"}
 };
@@ -106,7 +105,7 @@ let mcpP=null;
 async function rawCall(tool,input){
   mcpP=mcpP||(window.claude&&claude.use?claude.use("mcp"):Promise.resolve(null));
   const mcp=await mcpP; if(!mcp) throw Object.assign(new Error("mcp capability unavailable"),{code:"no_mcp"});
-  const res=await mcp.callTool(SERVER,tool,input);
+  const res=await mcp.callTool(SERVER,tool,input,{cache:false});
   const p=res&&res.payload!==undefined?res.payload:res;
   return typeof p==="string"?JSON.parse(p):p;
 }
@@ -371,7 +370,24 @@ async function saveMemo(){
 }
 
 /* ============ Loading ============ */
+/* Company selection: a connector session starts without a company. The choice is kept per device. */
+function findCompanies(x,out=[]){if(Array.isArray(x))x.forEach(i=>findCompanies(i,out));else if(x&&typeof x==="object"){if(x.company_id&&(x.tenant_id||x.tenant)&&(x.environment||x.environment_name))out.push(x);else Object.values(x).forEach(v=>findCompanies(v,out))}return out}
+async function selectCompany(sel){await rawCall("switch_company",{session_id:SESSION,tenant_id:sel.tenant_id,environment:sel.environment,company_id:sel.company_id});store.set("fa.sel",sel)}
+async function setupScreen(reason){
+  let list=[];try{list=findCompanies(await rawCall("list_companies",{session_id:SESSION}))}catch(e){reason=reason||errText(e)}
+  const sel=store.get("fa.sel",{});
+  main.innerHTML=`<h2>${esc(t("company"))}</h2><div class="card">${reason?`<div class="sub" style="margin-bottom:8px">${esc(reason)}</div>`:""}
+   ${list.map((c,i)=>`<button data-co="${i}" style="width:100%;text-align:left;margin-bottom:6px">${esc(c.company||c.company_name||c.name||c.company_id)}<div class="sub">${esc(c.environment||c.environment_name)}</div></button>`).join("")}
+   <details ${list.length?"":"open"}><summary class="sub">${esc(t("manual"))}</summary>
+   <label for="coT">Tenant</label><input id="coT" value="${esc(sel.tenant_id||"")}"><label for="coE">Environment</label><input id="coE" value="${esc(sel.environment||"")}">
+   <label for="coC">Company ID</label><input id="coC" value="${esc(sel.company_id||"")}"><div style="margin-top:8px"><button class="primary" id="coGo">${esc(t("confirm"))}</button></div></details></div>`;
+  const go=async s=>{try{await selectCompany(s);boot()}catch(e){toast(errText(e),true)}};
+  main.querySelectorAll("[data-co]").forEach(b=>b.onclick=()=>{const c=list[+b.dataset.co];go({tenant_id:c.tenant_id||c.tenant,environment:c.environment||c.environment_name,company_id:c.company_id})});
+  const g=document.getElementById("coGo");if(g)g.onclick=()=>go({tenant_id:document.getElementById("coT").value.trim(),environment:document.getElementById("coE").value.trim(),company_id:document.getElementById("coC").value.trim()});
+}
 async function boot(){
+  if(!MOCK){const sel=store.get("fa.sel",null);if(!sel){await setupScreen();return}
+    try{await selectCompany(sel)}catch(e){await setupScreen(errText(e));return}}
   try{
     const w=await bf("Help.WhoAmI.Get");
     if(!w.resource||!w.resource.no){S.who=false;S.resourceNo=null;render();return}      // decision: error out, no fallback
