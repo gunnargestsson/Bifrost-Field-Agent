@@ -18,7 +18,7 @@ The agent is a Resource in BC working on Projects. No service orders: only Proje
 | Path | Content |
 |---|---|
 | `src/app.html` | The app: one HTML file (artifact now, PWA later) |
-| `docs/Field-Agent-solution.pptx` | 14-slide presentation with screenshots |
+| `docs/Field-Agent-solution.pptx` | 15-slide presentation with screenshots |
 | `docs/screenshots/` | Phone screenshots taken from demo mode (synthetic data) |
 | `docs/bifrost-api.md` | Message types and call flows per screen |
 | `docs/uat-findings.md` | What was verified in UAT, and what BC setup is needed |

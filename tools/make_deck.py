@@ -201,16 +201,16 @@ phone(s, "01-day-is.png", 7.0, cap="Day plan (Icelandic)")
 phone(s, "02-confirm-start.png", 9.9, cap="Confirmation before the write")
 
 # 7 visit + parts
-s = slide("Visit: running timer and parts from the van")
-bullets(s, 0.6, 1.5, 6.0, [
+s = slide("Visit: running timer, parts and notes")
+bullets(s, 0.6, 1.5, 4.6, [
     "Timer|  shows elapsed time from the start time Bifröst returned.",
-    "Stop|  books the rounded hours to the day's time sheet line.",
-    "Parts|  pick an item from the van stock, enter a quantity, confirm. Usage stays open until submitted.",
-    "Low stock|  registering more than is in the van needs an extra confirmation.",
-    "Project note|  added as a new Comment Line with a [Field note] prefix; max 80 characters per line, so long notes are split.",
-], 16)
-phone(s, "03-visit-running.png", 7.0, cap="Running visit")
-phone(s, "04-confirm-parts.png", 9.9, cap="Register parts")
+    "Parts|  pick an item from the van, enter a quantity, confirm. Usage stays open until submitted.",
+    "Low stock|  registering more than the van holds needs an extra yes.",
+    "Project note|  a new Comment Line with a [Field note] prefix. Lines hold 80 characters, so long notes are split.",
+], 15)
+phone(s, "03-visit-running.png", 5.4, h=5.0, cap="Running visit")
+phone(s, "04b-lowstock-warning.png", 8.0, h=5.0, cap="Low-stock warning")
+phone(s, "04c-note-confirm.png", 10.6, h=5.0, cap="Project note")
 
 # 8 sign-off
 s = slide("Sign-off: customer signature and photos")
@@ -219,9 +219,10 @@ bullets(s, 0.6, 1.5, 6.0, [
     "Stage|  files are uploaded in three calls (Begin, Append, CommitToStaging) and return a stagingId.",
     "Sign|  Projects.Visit.SignOff uses the stagingIds; the visit becomes signed and locked.",
     "Order|  the visit must be completed first.",
+    "Photos|  shrunk to 1280 px on the phone before upload.",
     "Checked|  Bifröst refuses an upload whose size differs from the declared size.",
 ], 16)
-phone(s, "05-signature.png", 7.0, cap="Signature canvas")
+phone(s, "05-signature.png", 7.0, cap="Signature and two photos")
 phone(s, "06-confirm-signoff.png", 9.9, cap="Confirm sign-off")
 
 # 9 memos
@@ -248,6 +249,17 @@ bullets(s, 0.6, 1.5, 4.6, [
 phone(s, "07-van.png", 5.4, h=5.0, cap="Van stock")
 phone(s, "11-timesheet.png", 8.0, h=5.0, cap="Time sheet")
 phone(s, "12-day-en-dark.png", 10.6, h=5.0, cap="English, dark")
+
+# 10b first run and guardrails
+s = slide("First run and guardrails")
+bullets(s, 0.6, 1.5, 6.0, [
+    "Company|  the first time, the agent picks the company from the connector's list, or enters it by hand. The choice is kept on the device.",
+    "Identity|  the Resource comes from Help.WhoAmI.Get. Without one, the app stops and tells the user what to ask for.",
+    "Environment|  the header shows which environment is connected.",
+    "Connector|  uses the viewer's own claude.ai connector, so BC permissions are the user's own.",
+], 16)
+phone(s, "13-company-picker.png", 7.0, cap="Choose company")
+phone(s, "14-no-resource.png", 9.9, cap="No resource: stop with a message")
 
 # 11 safety
 s = slide("Safe by design: nothing is written without a confirm")
@@ -285,8 +297,8 @@ bullets(s, 0.6, 1.5, 6.1, [
 ], 16)
 bullets(s, 7.0, 1.5, 5.8, [
     "Open: camera|  photo capture from the camera is untested inside the Claude artifact sandbox.",
-    "Open: live path|  the page runs in demo mode; the live connector path (mcp capability) is not yet exercised from the page.",
-    "Open: connector|  the exact claude.ai connector name for the artifact is to be confirmed.",
+    "Open: live path|  the screenshots come from demo mode. The page is set to the Bifröst Origo connector, but no live call from the page has been seen yet.",
+    "Open: UAT demo data|  seeding richer demo data in UAT waits for the connector tools to load in the build session.",
     "Open: offline|  no offline mode in an artifact; drafts only.",
     "Open: customers' agents|  they need a claude.ai account and the connector, which points to the PWA.",
 ], 15)
